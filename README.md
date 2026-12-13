@@ -4,6 +4,8 @@ Download the latest ZippyGo app for Android:
 
 **https://github.com/spectreseek/zippygo-app-releases/releases/latest/download/zippygo-latest.apk**
 
+Every version is also kept under its own number, for example `zippygo-v0.1.0.apk`, on the [releases page](https://github.com/spectreseek/zippygo-app-releases/releases).
+
 This page only holds the app file. ZippyGo's source code is private.
 
 ## How to install

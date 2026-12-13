@@ -7,7 +7,7 @@ on:
         description: "Expo build file address (https://expo.dev/artifacts/eas/....apk)"
         required: true
       version:
-        description: "Version tag, for example v0.1.0"
+        description: "Version, for example v0.1.0 (must match the version in the app)"
         required: true
       notes:
         description: "What is new, in plain words"
@@ -26,10 +26,19 @@ jobs:
           curl -fsSL --retry 5 -o zippygo-latest.apk "$APK_URL"
           # an Android app is a zip file: it must start with PK
           [ "$(head -c 2 zippygo-latest.apk)" = "PK" ] || { echo "That is not an Android app file"; exit 1; }
-          ls -la zippygo-latest.apk
+          case "${{ inputs.version }}" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "Version must look like v0.1.0"; exit 1;; esac
+          # the same file twice: one name that is always the newest, one that carries its version number
+          cp zippygo-latest.apk "zippygo-${{ inputs.version }}.apk"
+          ls -la *.apk
       - name: Publish it as the latest download
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
           NOTES: ${{ inputs.notes }}
-        run: gh release create "$VERSION" zippygo-latest.apk --repo "$GITHUB_REPOSITORY" --title "ZippyGo $VERSION" --notes "$NOTES" --latest
+        run: |
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$VERSION" zippygo-latest.apk "zippygo-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --notes "$NOTES" --latest
+          else
+            gh release create "$VERSION" zippygo-latest.apk "zippygo-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --title "ZippyGo $VERSION" --notes "$NOTES" --latest
+          fi
