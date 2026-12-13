@@ -1,0 +1,35 @@
+# Publishes an Android build made by Expo as the latest download, without passing the file through anyone's computer.
+name: Publish app
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "Expo build file address (https://expo.dev/artifacts/eas/....apk)"
+        required: true
+      version:
+        description: "Version tag, for example v0.1.0"
+        required: true
+      notes:
+        description: "What is new, in plain words"
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the app file from Expo
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+        run: |
+          case "$APK_URL" in https://expo.dev/artifacts/eas/*.apk) ;; *) echo "Only Expo build files are accepted"; exit 1;; esac
+          curl -fsSL --retry 5 -o zippygo-latest.apk "$APK_URL"
+          # an Android app is a zip file: it must start with PK
+          [ "$(head -c 2 zippygo-latest.apk)" = "PK" ] || { echo "That is not an Android app file"; exit 1; }
+          ls -la zippygo-latest.apk
+      - name: Publish it as the latest download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: gh release create "$VERSION" zippygo-latest.apk --repo "$GITHUB_REPOSITORY" --title "ZippyGo $VERSION" --notes "$NOTES" --latest
